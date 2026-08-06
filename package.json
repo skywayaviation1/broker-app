@@ -4,12 +4,17 @@
   "private": true,
   "scripts": {
     "dev": "next dev",
-    "build": "next build",
+    "build": "prisma generate && next build",
     "start": "next start",
     "lint": "eslint app components lib --max-warnings=0",
-    "test": "node --test lib/intake.test.mjs"
+    "test": "node --test lib/intake.test.mjs",
+    "postinstall": "prisma generate",
+    "db:migrate": "prisma migrate deploy",
+    "db:bootstrap": "node scripts/bootstrap.cjs"
   },
   "dependencies": {
+    "@prisma/client": "^6.19.3",
+    "dotenv": "^17.4.2",
     "lucide-react": "^1.28.0",
     "next": "^16.3.0",
     "react": "^19.2.8",
@@ -17,10 +22,12 @@
     "zod": "^4.4.3"
   },
   "devDependencies": {
+    "@types/node": "^26.1.2",
     "autoprefixer": "^10.4.20",
     "eslint": "^9.39.5",
     "eslint-config-next": "^16.3.0",
     "postcss": "^8.4.47",
+    "prisma": "^6.19.3",
     "tailwindcss": "^3.4.13"
   }
 }

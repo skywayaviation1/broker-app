@@ -9,14 +9,15 @@ import {
   Users,
   Plane,
   FileText,
-  Send,
   BriefcaseBusiness,
   CreditCard,
   Workflow,
   Settings,
   Radio,
+  Send,
 } from "lucide-react";
-import { tenant } from "@/lib/seed";
+import { useWorkspace } from "@/components/WorkspaceProvider";
+import { LiveBadge } from "@/components/EmptyState";
 
 const nav = [
   { href: "/dashboard", label: "Overview", icon: LayoutDashboard },
@@ -34,12 +35,13 @@ const nav = [
 
 export default function AppShell({ children, title, subtitle, actions }) {
   const pathname = usePathname();
+  const { tenant } = useWorkspace();
 
   return (
     <div className="min-h-screen flex flex-col">
       <header className="sticky top-0 z-40 border-b border-[var(--line)] bg-[color-mix(in_srgb,white_88%,transparent)] backdrop-blur-md">
         <div className="mx-auto flex h-14 max-w-[1600px] items-center gap-6 px-4 sm:px-6">
-          <Link href="/inbox" className="flex items-center gap-2.5 shrink-0">
+          <Link href="/dashboard" className="flex items-center gap-2.5 shrink-0">
             <span className="flex h-8 w-8 items-center justify-center rounded-md bg-[var(--ink)] text-white">
               <Radio className="h-4 w-4" strokeWidth={2.25} />
             </span>
@@ -47,7 +49,7 @@ export default function AppShell({ children, title, subtitle, actions }) {
               <span className="font-display block text-[15px] font-semibold tracking-tight text-[var(--ink)]">
                 BrokerSuite
               </span>
-              <span className="block text-[11px] text-[var(--slate)]">{tenant.name}</span>
+              <span className="block text-[11px] text-[var(--slate)]">{tenant?.name || "Loading…"}</span>
             </span>
           </Link>
 
@@ -73,9 +75,8 @@ export default function AppShell({ children, title, subtitle, actions }) {
           </nav>
 
           <div className="ml-auto flex items-center gap-3">
-            <span className="hidden sm:inline-flex items-center gap-1.5 rounded-md border border-[var(--line)] bg-white px-2.5 py-1 text-[11px] text-[var(--slate)]">
-              <span className="live-dot h-1.5 w-1.5 rounded-full bg-[var(--emerald)]" />
-              AI intake live
+            <span className="hidden sm:inline-flex">
+              <LiveBadge />
             </span>
             <Link
               href="/settings"

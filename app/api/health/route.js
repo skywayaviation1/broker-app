@@ -1,10 +1,14 @@
-import { repositoryMode } from "@/lib/repository";
+import { ensureBootstrap } from "@/lib/bootstrap";
+import { prisma } from "@/lib/db";
 
-export function GET() {
+export async function GET() {
+  const tenant = await ensureBootstrap();
   return Response.json({
     status: "ok",
     service: "brokersuite",
-    repository: repositoryMode,
+    mode: "live",
+    repository: "postgresql",
+    tenant: { id: tenant.id, slug: tenant.slug, name: tenant.name },
     timestamp: new Date().toISOString(),
   });
 }
