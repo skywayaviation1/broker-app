@@ -1,0 +1,439 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model Tenant {
+  id             String   @id @default(cuid())
+  slug           String   @unique
+  name           String
+  inboundAddress String
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt
+
+  users              User[]
+  customers          Customer[]
+  contacts           Contact[]
+  trips              Trip[]
+  messages           Message[]
+  suppliers          Supplier[]
+  quotes             SupplierQuote[]
+  proposals          Proposal[]
+  contracts          Contract[]
+  payments           Payment[]
+  bookings           Booking[]
+  rfqs               SupplierRfq[]
+  automationRules    AutomationRule[]
+  integrations       Integration[]
+  auditEvents        AuditEvent[]
+  mailboxConnections MailboxConnection[]
+}
+
+model User {
+  id        String   @id @default(cuid())
+  tenantId  String
+  email     String
+  name      String
+  role      String   @default("broker")
+  team      String?
+  specialties String[] @default([])
+  onCall    Boolean  @default(false)
+  access    String   @default("team_shared")
+  status    String   @default("active")
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  tenant Tenant @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  ownedCustomers Customer[] @relation("CustomerOwner")
+  assignedTrips  Trip[]     @relation("TripAssignee")
+  relationshipTrips Trip[]  @relation("TripRelationshipOwner")
+  messages Message[]
+
+  @@unique([tenantId, email])
+  @@index([tenantId])
+}
+
+model Customer {
+  id            String   @id @default(cuid())
+  tenantId      String
+  name          String
+  company       String?
+  domain        String?
+  ownerUserId   String?
+  tier          String   @default("standard")
+  annualSpend   Float    @default(0)
+  aliases       String[] @default([])
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+
+  tenant  Tenant @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  owner   User?  @relation("CustomerOwner", fields: [ownerUserId], references: [id])
+  contacts Contact[]
+  trips    Trip[]
+  messages Message[]
+
+  @@index([tenantId])
+  @@index([tenantId, domain])
+}
+
+model Contact {
+  id        String   @id @default(cuid())
+  tenantId  String
+  accountId String
+  name      String
+  email     String?
+  phone     String?
+  role      String   @default("principal")
+  isPrimary Boolean  @default(false)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  tenant  Tenant   @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  account Customer @relation(fields: [accountId], references: [id], onDelete: Cascade)
+
+  @@index([tenantId])
+  @@index([tenantId, email])
+}
+
+model Trip {
+  id                   String   @id @default(cuid())
+  tenantId             String
+  displayId            String
+  status               String   @default("draft")
+  pipelineStage        String   @default("new")
+  accountId            String
+  requestingContactId  String?
+  primaryTravelerId    String?
+  travelArrangerId     String?
+  billingContactId     String?
+  assignedBrokerId     String?
+  relationshipOwnerId  String?
+  returnRequired       Boolean  @default(false)
+  source               String?
+  sourceReference      String?
+  needsApproval        Boolean  @default(true)
+  missingFields        String[] @default([])
+  confidence           Float    @default(1)
+  notes                String?
+  createdAt            DateTime @default(now())
+  updatedAt            DateTime @updatedAt
+
+  tenant             Tenant  @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  account            Customer @relation(fields: [accountId], references: [id])
+  assignedBroker     User?   @relation("TripAssignee", fields: [assignedBrokerId], references: [id])
+  relationshipOwner  User?   @relation("TripRelationshipOwner", fields: [relationshipOwnerId], references: [id])
+  legs               TripLeg[]
+  messages           Message[]
+  quotes             SupplierQuote[]
+  proposals          Proposal[]
+  contracts          Contract[]
+  payments           Payment[]
+  bookings           Booking[]
+  rfqs               SupplierRfq[]
+
+  @@unique([tenantId, displayId])
+  @@index([tenantId, status])
+  @@index([tenantId, pipelineStage])
+}
+
+model TripLeg {
+  id                 String   @id @default(cuid())
+  tripId             String
+  sequence           Int      @default(1)
+  originRaw          String
+  originAirport      String?
+  destinationRaw     String
+  destinationAirport String?
+  departureDate      String?
+  windowStart        String?
+  windowEnd          String?
+  timePrecision      String   @default("unknown")
+  passengerCount     Int?
+  createdAt          DateTime @default(now())
+
+  trip Trip @relation(fields: [tripId], references: [id], onDelete: Cascade)
+
+  @@index([tripId])
+}
+
+model Message {
+  id                       String   @id @default(cuid())
+  tenantId                 String
+  mailbox                  String
+  provider                 String?
+  providerMessageId        String?
+  fromName                 String
+  fromEmail                String
+  subject                  String
+  preview                  String   @default("")
+  body                     String   @default("")
+  receivedAt               DateTime @default(now())
+  classification           String
+  classificationConfidence Float    @default(0.5)
+  tripId                   String?
+  accountId                String?
+  supplierId               String?
+  quoteId                  String?
+  brokerId                 String?
+  urgency                  Int      @default(50)
+  requiredAction           String   @default("none")
+  visibility               String   @default("team_shared")
+  aiSummary                String?
+  draftReply               String?
+  attachments              String[] @default([])
+  complianceWarnings       String[] @default([])
+  extractedPayload         Json?
+  read                     Boolean  @default(false)
+  createdAt                DateTime @default(now())
+  updatedAt                DateTime @updatedAt
+
+  tenant  Tenant    @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  trip    Trip?     @relation(fields: [tripId], references: [id])
+  account Customer? @relation(fields: [accountId], references: [id])
+  broker  User?     @relation(fields: [brokerId], references: [id])
+
+  @@unique([tenantId, provider, providerMessageId])
+  @@index([tenantId, receivedAt])
+  @@index([tenantId, classification])
+}
+
+model Supplier {
+  id        String   @id @default(cuid())
+  tenantId  String
+  legalName String
+  dba       String?
+  approved  Boolean  @default(false)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  tenant Tenant @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  quotes SupplierQuote[]
+  rfqs   SupplierRfq[]
+
+  @@index([tenantId])
+}
+
+model SupplierQuote {
+  id                   String   @id @default(cuid())
+  tenantId             String
+  tripId               String
+  supplierId           String?
+  supplierName         String
+  aircraftType         String
+  tailNumber           String?
+  messageId            String?
+  recommendToCustomer  Boolean  @default(false)
+  createdAt            DateTime @default(now())
+  updatedAt            DateTime @updatedAt
+
+  tenant   Tenant                 @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  trip     Trip                   @relation(fields: [tripId], references: [id], onDelete: Cascade)
+  supplier Supplier?              @relation(fields: [supplierId], references: [id])
+  versions SupplierQuoteVersion[]
+
+  @@index([tenantId, tripId])
+}
+
+model SupplierQuoteVersion {
+  id           String   @id @default(cuid())
+  quoteId      String
+  version      Int
+  receivedAt   DateTime @default(now())
+  reason       String?
+  operatorCost Float
+  expiresAt    DateTime?
+  fields       Json
+  createdAt    DateTime @default(now())
+
+  quote SupplierQuote @relation(fields: [quoteId], references: [id], onDelete: Cascade)
+
+  @@unique([quoteId, version])
+}
+
+model Proposal {
+  id           String   @id @default(cuid())
+  tenantId     String
+  tripId       String
+  customerName String
+  title        String
+  status       String   @default("draft")
+  brand        String
+  retailTotal  Float
+  operatorCost Float
+  grossProfit  Float
+  marginPercent Float
+  expiresAt    DateTime?
+  options      Json
+  activity     String[] @default([])
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+
+  tenant Tenant @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  trip   Trip   @relation(fields: [tripId], references: [id], onDelete: Cascade)
+
+  @@index([tenantId])
+}
+
+model Contract {
+  id              String    @id @default(cuid())
+  tenantId        String
+  tripId          String
+  proposalId      String?
+  customerName    String
+  status          String    @default("draft")
+  signer          String?
+  signedAt        DateTime?
+  value           Float
+  template        String
+  createdAt       DateTime  @default(now())
+  updatedAt       DateTime  @updatedAt
+
+  tenant Tenant @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  trip   Trip   @relation(fields: [tripId], references: [id], onDelete: Cascade)
+
+  @@index([tenantId])
+}
+
+model Payment {
+  id          String    @id @default(cuid())
+  tenantId    String
+  tripId      String
+  customerName String
+  amount      Float
+  method      String
+  status      String
+  fee         Float     @default(0)
+  receivedAt  DateTime?
+  reconciled  Boolean   @default(false)
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @updatedAt
+
+  tenant Tenant @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  trip   Trip   @relation(fields: [tripId], references: [id], onDelete: Cascade)
+
+  @@index([tenantId])
+}
+
+model Booking {
+  id               String   @id @default(cuid())
+  tenantId         String
+  tripId           String   @unique
+  customerName     String
+  route            String
+  departure        DateTime
+  status           String   @default("confirmed")
+  aircraft         String?
+  tail             String?
+  operator         String?
+  passengersComplete Int    @default(0)
+  passengersTotal  Int      @default(0)
+  catering         String   @default("pending")
+  groundTransport  String   @default("pending")
+  flightStatus     String   @default("scheduled")
+  customerPaid     Float    @default(0)
+  operatorPayable  Float    @default(0)
+  commission       Float    @default(0)
+  createdAt        DateTime @default(now())
+  updatedAt        DateTime @updatedAt
+
+  tenant Tenant @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  trip   Trip   @relation(fields: [tripId], references: [id], onDelete: Cascade)
+
+  @@index([tenantId])
+}
+
+model SupplierRfq {
+  id        String    @id @default(cuid())
+  tenantId  String
+  tripId    String
+  operator  String
+  route     String
+  status    String    @default("draft")
+  sentAt    DateTime?
+  responseMinutes Int?
+  createdAt DateTime  @default(now())
+  updatedAt DateTime  @updatedAt
+
+  tenant   Tenant    @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  trip     Trip      @relation(fields: [tripId], references: [id], onDelete: Cascade)
+  supplier Supplier? @relation(fields: [supplierId], references: [id])
+  supplierId String?
+
+  @@index([tenantId])
+}
+
+model AutomationRule {
+  id        String   @id @default(cuid())
+  tenantId  String
+  name      String
+  trigger   String
+  action    String
+  enabled   Boolean  @default(true)
+  runs      Int      @default(0)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  tenant Tenant @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+
+  @@index([tenantId])
+}
+
+model Integration {
+  id        String   @id @default(cuid())
+  tenantId  String
+  name      String
+  account   String
+  type      String
+  status    String   @default("disconnected")
+  lastSync  String?
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  tenant Tenant @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+
+  @@index([tenantId])
+}
+
+model MailboxConnection {
+  id             String   @id @default(cuid())
+  tenantId       String
+  provider       String
+  connectionType String
+  mailbox        String
+  visibility     String   @default("company_shared")
+  status         String   @default("pending")
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt
+
+  tenant Tenant @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+
+  @@unique([tenantId, provider, mailbox])
+}
+
+model AuditEvent {
+  id        String   @id @default(cuid())
+  tenantId  String
+  actor     String
+  action    String
+  subject   String
+  detail    String?
+  createdAt DateTime @default(now())
+
+  tenant Tenant @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+
+  @@index([tenantId, createdAt])
+}
+
+model IdempotencyKey {
+  id        String   @id @default(cuid())
+  tenantId  String
+  key       String
+  result    Json
+  createdAt DateTime @default(now())
+
+  @@unique([tenantId, key])
+}
