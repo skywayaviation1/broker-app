@@ -68,12 +68,6 @@ export default function InboxPage() {
 
   const selected = messages.find((m) => m.id === selectedId) || filtered[0] || null;
 
-  useEffect(() => {
-    if (selected && !filtered.find((m) => m.id === selected.id) && filtered[0]) {
-      setSelectedId(filtered[0].id);
-    }
-  }, [filter, filtered, selected]);
-
   function showToast(text) {
     setToast(text);
   }
