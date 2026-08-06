@@ -3,22 +3,33 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import {
+  LayoutDashboard,
   Inbox,
   Kanban,
   Users,
   Plane,
   FileText,
+  Send,
+  BriefcaseBusiness,
+  CreditCard,
+  Workflow,
   Settings,
   Radio,
 } from "lucide-react";
 import { tenant } from "@/lib/seed";
 
 const nav = [
+  { href: "/dashboard", label: "Overview", icon: LayoutDashboard },
   { href: "/inbox", label: "Inbox", icon: Inbox },
   { href: "/pipeline", label: "Pipeline", icon: Kanban },
   { href: "/trips", label: "Trips", icon: Plane },
+  { href: "/sourcing", label: "Sourcing", icon: Send },
   { href: "/quotes", label: "Quotes", icon: FileText },
+  { href: "/proposals", label: "Proposals", icon: BriefcaseBusiness },
+  { href: "/operations", label: "Operations", icon: Plane },
+  { href: "/finance", label: "Finance", icon: CreditCard },
   { href: "/customers", label: "Customers", icon: Users },
+  { href: "/automation", label: "Automation", icon: Workflow },
 ];
 
 export default function AppShell({ children, title, subtitle, actions }) {
@@ -40,7 +51,7 @@ export default function AppShell({ children, title, subtitle, actions }) {
             </span>
           </Link>
 
-          <nav className="hidden md:flex items-center gap-1 flex-1">
+          <nav className="scroll-thin hidden min-w-0 flex-1 items-center gap-0.5 overflow-x-auto md:flex">
             {nav.map((item) => {
               const active = pathname === item.href || pathname.startsWith(item.href + "/");
               const Icon = item.icon;
@@ -48,7 +59,7 @@ export default function AppShell({ children, title, subtitle, actions }) {
                 <Link
                   key={item.href}
                   href={item.href}
-                  className={`inline-flex items-center gap-1.5 rounded-md px-3 py-1.5 text-[13px] font-medium transition-colors ${
+                  className={`inline-flex shrink-0 items-center gap-1.5 rounded-md px-2.5 py-1.5 text-[12px] font-medium transition-colors ${
                     active
                       ? "bg-[var(--sky-soft)] text-[var(--sky-deep)]"
                       : "text-[var(--ink-soft)] hover:bg-[var(--line-soft)] hover:text-[var(--ink)]"
@@ -66,13 +77,13 @@ export default function AppShell({ children, title, subtitle, actions }) {
               <span className="live-dot h-1.5 w-1.5 rounded-full bg-[var(--emerald)]" />
               AI intake live
             </span>
-            <button
-              type="button"
+            <Link
+              href="/settings"
               className="rounded-md p-2 text-[var(--slate)] hover:bg-[var(--line-soft)]"
               aria-label="Settings"
             >
               <Settings className="h-4 w-4" />
-            </button>
+            </Link>
             <div className="flex h-8 w-8 items-center justify-center rounded-full bg-[var(--sky)] text-[12px] font-semibold text-white">
               JM
             </div>
