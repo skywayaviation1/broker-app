@@ -1,0 +1,24 @@
+# Dependencies
+node_modules
+.pnp
+.pnp.js
+
+# Build
+.next
+out
+build
+dist
+
+# Env
+.env
+.env*.local
+
+# Debug / IDE
+npm-debug.log*
+.DS_Store
+*.pem
+.vscode
+.idea
+
+# TypeScript
+next-env.d.ts
